@@ -3,7 +3,7 @@
 Une appli web installable (PWA) qui marche sur **iPhone et Android**, sans App Store ni Play Store.
 Elle est hébergée gratuitement sur **GitHub Pages**.
 
-Chacun touche son prénom, prend un selfie (transformé en cartoon), puis déballe son cadeau
+Chacun touche son prénom, prend un selfie (transformé en cartoon), déballe son cadeau
 couche par couche, comme des poupées russes :
 nœud → papier cadeau à gratter (c'est son propre selfie cartoon !) → boîte à secouer → poupées → bougie à souffler → son personnage cartoon sort de la dernière poupée
 → le **code** écrit sur son vrai cadeau sous le sapin.
@@ -92,39 +92,15 @@ Au premier lancement de l'icône, chacun touche son prénom. À la fin du débal
 
 ---
 
-## Le déballage, étape par étape
+## Le déroulé
 
-Selfie → 2 nœuds (suivre la flèche) → papier à gratter (son selfie cartoon) → boîte à secouer →
-poupée 1 → **les rennes égarés** → poupée 2 → **le traîneau** → poupée 3 → **les clochettes** →
-**le Père Noël coincé dans la cheminée** → la dernière poupée qui s'échappe → le personnage → **le coffre** → le code.
+Choix du prénom → selfie (transformé en cartoon) → 2 nœuds à défaire (suivre la flèche) →
+papier cadeau à gratter (son propre selfie !) → **les mini-jeux** → la dernière poupée qui s'échappe →
+son personnage cartoon → **le code** écrit sur son vrai cadeau sous le sapin.
 
-## L'escape game : le coffre du Bois Rouelle 🔒
-
-À la fin du déballage, le cadeau est enfermé dans un coffre à **4 symboles** (🦌 🎅 🛷 🔔 ⭐ 🎄 ❄️ 🍪).
-- Le **symbole n°1**, chacun l'a sur son propre téléphone.
-- Les **symboles n°2, 3 et 4** sont gardés par 3 autres membres de la famille (les « gardiens »).
-  Le téléphone donne seulement un **indice** sur qui les garde : d'abord un **rébus en emojis** lié au gardien, puis le **mot en clair** au bout de 2 minutes.
-- Le gardien ouvre « 🗝️ Quelqu'un me demande un symbole » (sur son écran du coffre ou de fin) et touche le prénom de celui qui demande :
-  - n°2 : le symbole s'affiche directement ;
-  - n°3 : le gardien pose d'abord une **question sur lui-même** et juge la réponse (15 s de pénalité si c'est faux) ;
-  - n°4 : **mode duo** : le chercheur a un **numéro secret**, le gardien a un **tableau** « symbole ↔ numéro ». Aucun des deux ne peut trouver seul : il faut poser les deux téléphones côte à côte.
-- Un essai raté sur le coffre indique combien de symboles sont bien placés.
-- Pour pouvoir aider les autres, il faut avoir **fini ses jeux** (être arrivé au coffre).
-- Pas de bouton « Je suis bloqué » sur le coffre : il faut vraiment jouer ensemble 😉
-
-**Qui garde quoi** (ne le montre à personne !) :
-
-| Joueur | Symbole n°2 | Symbole n°3 | Symbole n°4 |
-|---|---|---|---|
-| Sylvie | Gilles (indice) | Pablo (question) | Charles (duo) |
-| Gilles | Anouk (indice) | Esther (question) | Laure (duo) |
-| Anouk | Pablo (indice) | Charles (question) | Lia (duo) |
-| Pablo | Esther (indice) | Laure (question) | Benoit (duo) |
-| Esther | Charles (indice) | Lia (question) | Sylvie (duo) |
-| Charles | Laure (indice) | Benoit (question) | Gilles (duo) |
-| Laure | Lia (indice) | Sylvie (question) | Anouk (duo) |
-| Lia | Benoit (indice) | Gilles (question) | Pablo (duo) |
-| Benoit | Sylvie (indice) | Anouk (question) | Esther (duo) |
+Les mini-jeux se choisissent dans `config.js` (ligne `jeux`), dans l'ordre voulu :
+`rennes` 🦌 les rennes égarés · `traineau` 🛷 le traîneau · `cheminee` 🎅 le Père Noël coincé ·
+`clochettes` 🔔 jeu de mémoire · `secouer` 📦 la boîte à secouer · `poupee` 🪆 poupée à dévisser · `bougie` 🕯️ la bougie magique.
 
 ## Bon à savoir
 

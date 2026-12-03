@@ -378,7 +378,7 @@ addEventListener('load', () => {
 });
 // un décor différent à chaque écran, jamais deux fois le même
 const SCENES = { selfie: 'grange', ruban: 'coucher', papier: 'chaton', secouer: 'boites', rennes: 'pipi', traineau: 'grange2',
-  clochettes: 'chaises', cheminee: 'maison2', personnage: 'coucher2', cadenas: 'boites2', code: 'pipi2', bougie: 'chaises' };
+  clochettes: 'chaises', cheminee: 'maison2', personnage: 'coucher2', code: 'pipi2', bougie: 'chaises' };
 const DOLL_SCENES = ['raisin', 'raisin2', 'chaises2'];
 
 /* ---------------- Gestion des écrans ---------------- */
@@ -496,145 +496,14 @@ function nameScreen() {
   });
 }
 
-/* ================= ESCAPE GAME : le coffre à symboles ================= */
-const SYMS = ['🦌', '🎅', '🛷', '🔔', '⭐', '🎄', '❄️', '🍪'];
-const SLOT_TYPES = [null, 'indice', 'question', 'duo'];   // symbole 1 = le sien ; 2, 3, 4 = gardiens
-function hashStr(str) { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function comboOf(nom) {
-  let h = hashStr(nom + '·bois-rouelle'), pool = SYMS.slice(), out = [];
-  for (let k = 0; k < 4; k++) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
-  return out;
-}
-const players = () => C.joueurs || [];
-function guardiansOf(nom) {                    // [null, gardien2, gardien3, gardien4]
-  const L = players(), n = L.length, i = L.findIndex(j => j.nom === nom);
-  if (i < 0 || n < 2) return [null, null, null, null];
-  const offs = n >= 6 ? [1, 3, 5] : [1, 2, 3].map(o => Math.min(o, n - 1));
-  return [null, ...offs.map(o => L[(i + o) % n])];
-}
-function slotFor(holderNom, seekerNom) {        // quel symbole (2, 3 ou 4) ce gardien garde pour ce chercheur ?
-  const g = guardiansOf(seekerNom);
-  for (let k = 1; k <= 3; k++) if (g[k] && g[k].nom === holderNom) return k;
-  return 0;
-}
-/* Indices progressifs : rébus en emojis, puis mot en clair au bout de 2 min */
-const CLUE_STEP = 120;   // secondes entre deux niveaux d'indice
-function scramble(word) {
-  return word.toUpperCase().split(/[\s'’-]+/).filter(Boolean).map(w => {
-    const a = [...w]; let h = hashStr(w);
-    for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-    let out = a.join('');
-    if (out === w && w.length > 1) out = out.slice(1) + out[0];
-    return out;
-  }).join(' ');
-}
-function clueHTML(holder, k, elapsed) {
-  const L = holder.indices || [];
-  if (!L.length) return '🔎 ' + esc(clueAbout(holder, k));
-  const it = L[(k - 1) % L.length], m = typeof it === 'string' ? { mot: it } : it;
-  let html = m.rebus ? `💡 Indice en images :<br><span class="rebus">${esc(m.rebus)}</span>` : '';
-  if (!m.rebus || elapsed >= CLUE_STEP) html += `${html ? '<br>' : ''}🔓 En clair : <b>${esc(m.mot)}</b>`;
-  else {
-    const left = CLUE_STEP - elapsed;
-    html += `<br><span class="next">⏳ Indice en clair dans ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</span>`;
-  }
-  return html;
-}
-function clueAbout(holder, k) {
-  const n = holder.nom, plain = norm(n).replace(/ /g, '');
-  if (k === 1) return `Son prénom commence par « ${n[0].toUpperCase()} ».`;
-  if (k === 2) return `Son prénom compte ${plain.length} lettres.`;
-  return `Son prénom se termine par « ${n[n.length - 1].toUpperCase()} ».`;
-}
-const DEFAULT_Q = ['Quelle est la couleur de mes yeux ?', 'Quel est mon plat préféré ?', 'Quel est mon dessert de Noël préféré ?',
-  'Quel est mon deuxième prénom ?', 'Dans quelle ville suis-je né·e ?'];
-function questionOf(holder, seekerNom) {
-  const Q = holder.questions && holder.questions.length ? holder.questions : DEFAULT_Q;
-  return Q[hashStr(seekerNom + holder.nom) % Q.length];
-}
-
-/* Mode duo : le chercheur a un numéro, le gardien a la table numéro → symbole. Il faut les deux téléphones. */
-function duoData(seekerNom, holderNom, sym) {
-  let h = hashStr(seekerNom + '|' + holderNom + '|duo');
-  const next = () => { h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; return h; };
-  const nums = [];
-  while (nums.length < SYMS.length) { const n = 10 + next() % 90; if (!nums.includes(n)) nums.push(n); }
-  const table = SYMS.map((s2, i) => [s2, nums[i]]);
-  for (let i = table.length - 1; i > 0; i--) { const j = next() % (i + 1); [table[i], table[j]] = [table[j], table[i]]; }
-  return { num: table.find(([s2]) => s2 === sym)[1], table };
-}
-function duoOverlay(content, side, label) {
-  const o = document.createElement('div');
-  o.className = 'duo ' + side;
-  o.innerHTML = `<div class="duo-box">${content}</div><div class="duo-txt">${label}</div><button class="btn ghost duo-x">Fermer</button>`;
-  document.body.appendChild(o);
-  o.querySelector('.duo-x').onclick = () => o.remove();
-  onCleanup(() => o.remove());
-}
-
-/* Écran « gardien » : quelqu'un vient me demander un symbole */
-function guardianScreen(holder, back) {
-  const others = players().filter(j => j.nom !== holder.nom);
-  const s = screen(`
-    <h1>🗝️ Gardien·ne<br>des symboles</h1>
-    <div class="hint">Qui vient te demander<br>un symbole, ${esc(holder.nom)} ?</div>
-    <div class="pick many">${others.map(j => `<button class="btn ghost" data-n="${esc(j.nom)}">${esc(j.nom)}</button>`).join('')}</div>
-    <button class="link" id="back">← Retour</button>`);
-  s.querySelector('#back').onclick = () => leave(back);
-  s.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { ac(); sfx.pop(); leave(() => guardFor(holder, players().find(j => j.nom === b.dataset.n), back)); });
-}
-function guardFor(holder, seeker, back) {
-  const k = slotFor(holder.nom, seeker.nom), backBtn = '<button class="link" id="back">← Retour</button>';
-  const bind = s => { s.querySelector('#back').onclick = () => leave(() => guardianScreen(holder, back)); };
-  if (!k) {
-    const s = screen(`<h1>🤷</h1><div class="hint">Tu ne gardes aucun symbole<br>pour ${esc(seeker.nom)}.</div>
-      <div class="small">Qu'il·elle cherche ailleurs… et relise ses indices !</div>${backBtn}`);
-    tone(200, 0.2, 'triangle', 0.1); bind(s); return;
-  }
-  const sym = comboOf(seeker.nom)[k], type = SLOT_TYPES[k];
-  if (type === 'indice') {
-    const s = screen(`<div class="hint">Tu gardes le <b>symbole n°${k + 1}</b><br>de ${esc(seeker.nom)} :</div>
-      <div class="big-sym">${sym}</div><div class="small">Montre-le-lui !</div>${backBtn}`);
-    sfx.win(); bind(s);
-  } else if (type === 'question') {
-    const s = screen(`<div class="hint">Tu gardes le <b>symbole n°${k + 1}</b> de ${esc(seeker.nom)}…<br>mais il·elle doit le mériter !</div>
-      <div class="card">Pose-lui cette question sur toi :<br><b>« ${esc(questionOf(holder, seeker.nom))} »</b></div>
-      <div class="col" id="btns"><button class="btn" id="yes">✓ Bonne réponse</button><button class="btn ghost" id="no">✗ Mauvaise réponse</button></div>${backBtn}`);
-    bind(s);
-    s.querySelector('#yes').onclick = () => {
-      sfx.win(); confetti(30);
-      s.querySelector('.card').outerHTML = `<div class="big-sym">${sym}</div>`;
-      s.querySelector('#btns').innerHTML = '<div class="small">Bravo ! Montre-lui son symbole.</div>';
-    };
-    s.querySelector('#no').onclick = () => {
-      const btns = s.querySelector('#btns'); let n = 15; sfx.nope && sfx.nope(); tone(160, 0.3, 'sawtooth', 0.08);
-      btns.innerHTML = `<div class="small">Raté ! Nouvel essai dans <b id="cd">${n}</b> s… ⏳</div>`;
-      const iv = setInterval(() => {
-        n--; const cd = s.querySelector('#cd'); if (cd) cd.textContent = n;
-        if (n <= 0) { clearInterval(iv); leave(() => guardFor(holder, seeker, back)); }
-      }, 1000);
-      onCleanup(() => clearInterval(iv));
-    };
-  } else {
-    const s = screen(`<div class="hint">Tu gardes le <b>symbole n°${k + 1}</b> de ${esc(seeker.nom)}…<br>en mode DUO 📱📱</div>
-      <div class="card">Ton téléphone a un <b>tableau secret</b>, ${esc(seeker.nom)} a un <b>numéro secret</b>.<br>Posez vos deux téléphones côte à côte pour trouver le symbole !</div>
-      <button class="btn" id="show">Afficher mon tableau secret 📋</button>${backBtn}`);
-    bind(s);
-    s.querySelector('#show').onclick = () => {
-      ac(); sfx.pop();
-      const { table } = duoData(seeker.nom, holder.nom, sym);
-      duoOverlay(`<div class="duo-title">Tableau secret</div><div class="duo-grid">${table.map(([s2, n]) => `<div><span>${s2}</span><b>${n}</b></div>`).join('')}</div>`,
-        'right', `Pour ${esc(seeker.nom)} : il·elle a le numéro,<br>toi tu as le tableau 📱📱`);
-    };
-  }
-}
-
 /* ---------------- Les couches à déballer ---------------- */
 function sequence(p) {
-  // chaque poupée contient un jeu de Noël
-  const s = ['selfie', 'ruban', 'papier', 'msg', 'secouer', 'msg',
-    'poupee', 'rennes', 'msg', 'poupee', 'traineau', 'msg', 'poupee', 'clochettes', 'msg',
-    'cheminee', 'msg', 'personnage', 'cadenas', 'code'];
+  // selfie → déballage → mini-jeux choisis dans config.js → personnage → code du cadeau
+  const OK = ['secouer', 'poupee', 'rennes', 'traineau', 'clochettes', 'cheminee', 'bougie'];
+  const jeux = (C.jeux || ['rennes', 'traineau', 'cheminee']).filter(j => OK.includes(j));
+  const s = ['selfie', 'ruban', 'papier', 'msg'];
+  jeux.forEach(j => s.push(j, 'msg'));
+  s.push('personnage', 'code');
   let n = 0; const total = (p.messages || []).length;
   return s.filter(x => x !== 'msg' || n++ < total);
 }
@@ -655,7 +524,7 @@ function runStep(p) {
   STEPS[kind](p, done, ctx);
   const STUCK = { rennes: 70000, traineau: 90000, clochettes: 90000, cheminee: 70000 };
   if (TEST) window.__noel = { skip: () => ctx.skip ? ctx.skip() : done() };
-  if (kind !== 'msg' && kind !== 'code' && kind !== 'cadenas') {
+  if (kind !== 'msg' && kind !== 'code') {
     const t = setTimeout(() => {
       if (fired || !app.firstElementChild) return;
       const b = document.createElement('button');
@@ -1036,7 +905,7 @@ const STEPS = {
   rennes(p, done, ctx) {
     const N = 4;
     const s = screen(`${ctx.dots}
-      <div class="hint">Dans la poupée… les rennes du Père Noël !<br>Ils se sont échappés dans les prés 🦌</div>
+      <div class="hint">Les rennes du Père Noël se sont échappés<br>dans les prés du Bois Rouelle ! 🦌</div>
       <div class="game see" id="g"></div>
       <div class="small" id="cnt">Attrape-les quand ils se montrent : 0 / ${N}<br>Attention aux intrus 🐑🐓</div>`);
     const g = s.querySelector('#g'), cnt = s.querySelector('#cnt');
@@ -1087,7 +956,7 @@ const STEPS = {
   traineau(p, done, ctx) {
     const GOAL = 6;
     const s = screen(`${ctx.dots}
-      <div class="hint">Dans la poupée… le traîneau du Père Noël ! 🛷<br>Attrape ${GOAL} cadeaux, évite les cheminées</div>
+      <div class="hint">Aide le Père Noël avec son traîneau ! 🛷<br>Attrape ${GOAL} cadeaux, évite les cheminées</div>
       <div class="game" id="g"><canvas></canvas><div class="game-msg" id="gm">Touche l'écran pour monter 👆</div></div>
       <div class="small" id="cnt">Cadeaux : 0 / ${GOAL}</div>`);
     const g = s.querySelector('#g'), cv = g.querySelector('canvas'), gm = s.querySelector('#gm'), cnt = s.querySelector('#cnt');
@@ -1184,7 +1053,7 @@ const STEPS = {
     const GOAL = 5, START = 3;
     const BELLS = [['#c0392b', 523], ['#2e8b57', 659], ['#e2b35a', 784], ['#2c6fbf', 1047]];
     const s = screen(`${ctx.dots}
-      <div class="hint" id="h">Dans la poupée… les clochettes du traîneau ! 🔔<br>Écoute la mélodie, puis rejoue-la</div>
+      <div class="hint" id="h">Les clochettes du traîneau ! 🔔<br>Écoute la mélodie, puis rejoue-la</div>
       <div class="bells" id="b">${BELLS.map(([col], i) => `<button class="bell" data-i="${i}" style="--c:${col}">🔔</button>`).join('')}</div>
       <div class="small" id="cnt">Mélodie : ${START} / ${GOAL} notes</div>`);
     const h = s.querySelector('#h'), cnt = s.querySelector('#cnt'), bells = [...s.querySelectorAll('.bell')];
@@ -1279,67 +1148,6 @@ const STEPS = {
       s.querySelector('.gauge').style.opacity = 0;
       done(2000);
     }
-  },
-
-  /* ESCAPE GAME : le coffre du Bois Rouelle */
-  cadenas(p, done, ctx) {
-    const combo = comboOf(p.nom), G = guardiansOf(p.nom);
-    let dials = LS.get('dials:' + p.nom, [0, 0, 0, 0]);
-    const clue = k => {
-      const h = G[k]; if (!h) return '';
-      const extra = SLOT_TYPES[k] === 'question' ? '<br><i>Il·elle te posera une question sur lui·elle ❓</i>'
-        : SLOT_TYPES[k] === 'duo' ? `<br><i>Mode duo 📱📱 : tu as un numéro secret, ton gardien a le tableau. Il faut vos deux téléphones !</i><br><button class="btn ghost mini" data-duo="${k}">Afficher mon numéro secret 🔢</button>` : '';
-      return `<div class="clue"><b>Symbole n°${k + 1}</b> : gardé par quelqu'un de la famille.<br><span class="cl" data-k="${k}"></span>${extra}</div>`;
-    };
-    if (!LS.get('cadT:' + p.nom, 0)) LS.set('cadT:' + p.nom, Date.now());
-    const elapsed = () => (Date.now() - LS.get('cadT:' + p.nom, Date.now())) / 1000;
-    const refresh = () => s.querySelectorAll('.cl').forEach(el => {
-      const k = +el.dataset.k, html = clueHTML(G[k], k, elapsed());
-      if (el.innerHTML !== html) el.innerHTML = html;
-    });
-    const s = screen(`${ctx.dots}
-      <div class="hint" id="h">Ton cadeau est enfermé dans<br>le coffre du Bois Rouelle ! 🔒</div>
-      <div class="lock" id="lock">${[0, 1, 2, 3].map(i => `<button class="dial" data-d="${i}"><span>${SYMS[dials[i]]}</span><small>n°${i + 1}</small></button>`).join('')}</div>
-      <button class="btn" id="open">Ouvrir le coffre 🔓</button>
-      <div class="small" id="res">Touche un symbole pour le changer</div>
-      <div class="clues">
-        <div class="clue"><b>Symbole n°1</b> : c'est le tien ! ➜ <span class="own">${combo[0]}</span></div>
-        ${clue(1)}${clue(2)}${clue(3)}
-      </div>
-      <button class="btn ghost" id="guard">🗝️ Quelqu'un me demande un symbole</button>
-      <button class="link" id="sw">👥 Changer de joueur</button>`);
-    s.classList.add('scroll');
-    refresh();
-    const clueIv = setInterval(refresh, 1000);
-    onCleanup(() => clearInterval(clueIv));
-    const res = s.querySelector('#res'), lock = s.querySelector('#lock');
-    s.querySelectorAll('.dial').forEach(b => b.addEventListener('click', () => {
-      ac(); const i = +b.dataset.d;
-      dials[i] = (dials[i] + 1) % SYMS.length; LS.set('dials:' + p.nom, dials);
-      b.querySelector('span').textContent = SYMS[dials[i]]; tone(700, 0.04, 'square', 0.05); buzz(8);
-    }));
-    s.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => {
-      ac(); sfx.pop(); const k = +b.dataset.duo;
-      const { num } = duoData(p.nom, G[k].nom, combo[k]);
-      duoOverlay(`<div class="duo-title">Numéro secret<br>du symbole n°${k + 1}</div><div class="duo-num">${num}</div>`,
-        'left', `Trouve ton gardien : lui seul a le tableau<br>qui dit à quel symbole correspond ce numéro 📱📱`);
-    });
-    s.querySelector('#guard').onclick = () => { ac(); leave(() => guardianScreen(p, () => runStep(p))); };
-    s.querySelector('#sw').onclick = () => { LS.set('joueur', null); leave(start); };
-    let tries = 0;
-    s.querySelector('#open').onclick = () => {
-      ac();
-      const good = dials.filter((d, i) => SYMS[d] === combo[i]).length;
-      if (good === 4) {
-        sfx.win(); setTimeout(sfx.jingle, 250); confetti(80); buzz([60, 40, 60, 40, 150]);
-        lock.classList.add('opened'); s.querySelector('#h').innerHTML = 'Clic ! Le coffre s\'ouvre ! 🎉';
-        done(1600); return;
-      }
-      tries++;
-      lock.classList.remove('shake-x'); void lock.offsetWidth; lock.classList.add('shake-x');
-      tone(150, 0.25, 'sawtooth', 0.08); noise(0.1, 0.3, 600); buzz([60, 40, 60]);
-      res.innerHTML = `Ce n'est pas ça… <b>${good} symbole${good > 1 ? 's' : ''} sur 4</b> bien placé${good > 1 ? 's' : ''} 🔐`;
-    };
   },
 
   /* 5. Souffler la bougie */
@@ -1502,7 +1310,6 @@ const STEPS = {
       <div class="hint">Ton cadeau t'attend sous le sapin.<br>Cherche le paquet marqué :</div>
       <div class="codebox" id="cb">${chars.map(ch => `<span>${ch === ' ' ? '&nbsp;' : '?'}</span>`).join('')}</div>
       ${C.messageFinal ? `<div class="card compact">${nl(C.messageFinal)}</div>` : ''}
-      <button class="btn ghost" id="guard">🗝️ Quelqu'un me demande un symbole</button>
       <button class="btn ghost" id="next">👥 Au tour de quelqu'un d'autre</button>
       ${TEST ? '<button class="link" id="again">🔁 Rejouer le déballage (mode test)</button>' : ''}`);
     const spans = [...s.querySelector('#cb').children];
@@ -1528,7 +1335,6 @@ const STEPS = {
     mh.addEventListener('pointerdown', () => { ac(); mh.classList.remove('jump'); void mh.offsetWidth; mh.classList.add('jump'); sfx.giggle(); });
     const again = s.querySelector('#again');
     if (again) again.onclick = () => { LS.set('step:' + p.nom, 0); LS.set('codeVu:' + p.nom, false); leave(start); };
-    s.querySelector('#guard').onclick = () => { ac(); leave(() => guardianScreen(p, () => runStep(p))); };
     s.querySelector('#next').onclick = () => { ac(); sfx.pop(); LS.set('joueur', null); leave(start); };
   },
 };

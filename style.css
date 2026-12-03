@@ -262,36 +262,3 @@ h1, .hint, .small, .err, .place { text-shadow: 0 2px 10px rgba(0,0,0,.75), 0 0 2
 .leg-b { animation: kickA .5s ease-in-out infinite alternate-reverse; }
 @keyframes kickA { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 .santa-out { font-size: min(44vw, 200px); animation: pop .9s cubic-bezier(.3,1.6,.5,1) both; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); }
-
-/* ---------- Escape game ---------- */
-.screen.scroll { overflow-y: auto; justify-content: flex-start; gap: 14px; padding-bottom: 30px; -webkit-overflow-scrolling: touch; }
-.lock { display: flex; gap: 8px; padding: 14px; border-radius: 20px; background: linear-gradient(#6b4a2a, #4a3018);
-  border: 3px solid #e2b35a; box-shadow: 0 12px 28px rgba(0,0,0,.45); flex-shrink: 0; }
-.lock.opened { animation: pop .8s; border-color: #7fe0a0; }
-.dial { width: 64px; height: 78px; border-radius: 12px; border: 0; background: var(--creme); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; box-shadow: inset 0 -6px 0 #c9b79a; }
-.dial span { font-size: 36px; line-height: 1.1; }
-.dial small { font-size: 11px; color: #6b4a2a; font-weight: 700; }
-.clues { display: flex; flex-direction: column; gap: 10px; width: min(92vw, 420px); }
-.clue { background: rgba(15,18,40,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid rgba(226,179,90,.35);
-  border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
-.clue i { opacity: .85; font-size: 14px; }
-.own { font-size: 28px; vertical-align: middle; }
-.btn.mini { min-width: 0; font-size: 14px; padding: 8px 14px; margin-top: 8px; }
-.big-sym { font-size: min(46vw, 200px); line-height: 1.1; animation: pop .7s cubic-bezier(.3,1.6,.5,1) both; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); }
-.duo { position: fixed; inset: 0; z-index: 30; background: radial-gradient(circle at 50% 40%, #1c2350, #070a1c); overflow: hidden; }
-.duo-box { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); width: min(90vw, 400px); text-align: center; }
-.duo-title { font-family: Georgia, serif; font-size: 22px; color: var(--or); margin-bottom: 12px; }
-.duo-num { font-family: Georgia, serif; font-weight: 800; font-size: min(50vw, 200px); line-height: 1; color: var(--creme);
-  text-shadow: 0 0 30px rgba(226,179,90,.6); animation: pop .7s cubic-bezier(.3,1.6,.5,1) both; }
-.duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.duo-grid div { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-radius: 14px;
-  background: rgba(255,255,255,.08); border: 1px solid rgba(226,179,90,.35); }
-.duo-grid span { font-size: 38px; }
-.duo-grid b { font-family: Georgia, serif; font-size: 30px; color: var(--creme); }
-.duo-txt { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; font-weight: 700; padding: 0 20px; text-shadow: 0 2px 8px #000; }
-.duo-x { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 30px); transform: translateX(-50%); min-width: 160px; }
-
-.clue .scr { font-family: Georgia, serif; font-size: 20px; letter-spacing: 3px; color: var(--or); }
-.clue .rebus { font-size: 26px; letter-spacing: 2px; }
-.clue .next { font-size: 13px; opacity: .7; }
