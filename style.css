@@ -262,3 +262,8 @@ h1, .hint, .small, .err, .place { text-shadow: 0 2px 10px rgba(0,0,0,.75), 0 0 2
 .leg-b { animation: kickA .5s ease-in-out infinite alternate-reverse; }
 @keyframes kickA { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 .santa-out { font-size: min(44vw, 200px); animation: pop .9s cubic-bezier(.3,1.6,.5,1) both; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); }
+
+/* Code final : toujours sur une seule ligne, cases ajustées à la longueur du mot */
+.codebox { flex-wrap: nowrap; width: min(94vw, 440px); gap: clamp(3px, 1.2vw, 6px); }
+.codebox span { flex: 1 1 0; min-width: 0; max-width: 1.4em; padding: 8px 0;
+  font-size: min(44px, calc(min(94vw, 440px) / var(--n) * 0.66)); }

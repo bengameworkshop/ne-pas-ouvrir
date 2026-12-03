@@ -1389,7 +1389,7 @@ const STEPS = {
       <h1>Joyeux Noël,<br>${esc(p.nom)} ! 🎄</h1>
       <div class="mini-hero" id="mh">${heroSVG(p, 'c')}</div>
       <div class="hint">Ton cadeau t'attend sous le sapin.<br>Cherche le paquet marqué :</div>
-      <div class="codebox" id="cb">${chars.map(ch => `<span>${ch === ' ' ? '&nbsp;' : '?'}</span>`).join('')}</div>
+      <div class="codebox" id="cb" style="--n:${chars.length}">${chars.map(ch => `<span>${ch === ' ' ? '&nbsp;' : '?'}</span>`).join('')}</div>
       ${C.messageFinal ? `<div class="card compact">${nl(C.messageFinal)}</div>` : ''}
       <button class="btn ghost" id="next">👥 Au tour de quelqu'un d'autre</button>
       ${TEST ? '<button class="link" id="again">🔁 Rejouer le déballage (mode test)</button>' : ''}`);
