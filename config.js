@@ -10,9 +10,9 @@ window.NOEL = {
   messagesParDefaut: [],
 
   // Les mini-jeux, dans l'ordre, entre le déballage et la découverte du code.
-  // Disponibles : "rennes" 🦌, "traineau" 🛷, "cheminee" 🎅, "clochettes" 🔔,
+  // Disponibles : "rennes" 🦌, "traineau" 🛷, "hotte" 🧺, "clochettes" 🔔,
   //               "secouer" 📦, "poupee" 🪆, "bougie" 🕯️
-  jeux: ["rennes", "traineau", "cheminee"],
+  jeux: ["rennes", "traineau", "hotte"],
 
   // Les joueurs, dans l'ordre d'affichage des boutons.
   //   nom   : le prénom affiché sur le bouton

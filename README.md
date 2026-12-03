@@ -99,7 +99,7 @@ papier cadeau à gratter (son propre selfie !) → **les mini-jeux** → la dern
 son personnage cartoon → **le code** écrit sur son vrai cadeau sous le sapin.
 
 Les mini-jeux se choisissent dans `config.js` (ligne `jeux`), dans l'ordre voulu :
-`rennes` 🦌 les rennes égarés · `traineau` 🛷 le traîneau · `cheminee` 🎅 le Père Noël coincé ·
+`rennes` 🦌 les rennes égarés · `traineau` 🛷 le traîneau · `hotte` 🧺 attraper les cadeaux dans la hotte ·
 `clochettes` 🔔 jeu de mémoire · `secouer` 📦 la boîte à secouer · `poupee` 🪆 poupée à dévisser · `bougie` 🕯️ la bougie magique.
 
 ## Bon à savoir

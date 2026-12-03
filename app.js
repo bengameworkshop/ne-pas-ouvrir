@@ -378,7 +378,7 @@ addEventListener('load', () => {
 });
 // un décor différent à chaque écran, jamais deux fois le même
 const SCENES = { selfie: 'grange', ruban: 'coucher', papier: 'chaton', secouer: 'boites', rennes: 'pipi', traineau: 'grange2',
-  clochettes: 'chaises', cheminee: 'maison2', personnage: 'coucher2', code: 'pipi2', bougie: 'chaises' };
+  clochettes: 'chaises', cheminee: 'maison2', hotte: 'maison2', personnage: 'coucher2', code: 'pipi2', bougie: 'chaises' };
 const DOLL_SCENES = ['raisin', 'raisin2', 'chaises2'];
 
 /* ---------------- Gestion des écrans ---------------- */
@@ -499,8 +499,8 @@ function nameScreen() {
 /* ---------------- Les couches à déballer ---------------- */
 function sequence(p) {
   // selfie → déballage → mini-jeux choisis dans config.js → personnage → code du cadeau
-  const OK = ['secouer', 'poupee', 'rennes', 'traineau', 'clochettes', 'cheminee', 'bougie'];
-  const jeux = (C.jeux || ['rennes', 'traineau', 'cheminee']).filter(j => OK.includes(j));
+  const OK = ['secouer', 'poupee', 'rennes', 'traineau', 'hotte', 'clochettes', 'cheminee', 'bougie'];
+  const jeux = (C.jeux || ['rennes', 'traineau', 'hotte']).filter(j => OK.includes(j));
   const s = ['selfie', 'ruban', 'papier', 'msg'];
   jeux.forEach(j => s.push(j, 'msg'));
   s.push('personnage', 'code');
@@ -522,7 +522,7 @@ function runStep(p) {
   const ctx = { nth, dots, skip: null };
   setScene(kind === 'poupee' ? DOLL_SCENES[nth % DOLL_SCENES.length] : SCENES[kind]);
   STEPS[kind](p, done, ctx);
-  const STUCK = { rennes: 70000, traineau: 90000, clochettes: 90000, cheminee: 70000 };
+  const STUCK = { rennes: 70000, traineau: 90000, hotte: 80000, clochettes: 90000, cheminee: 70000 };
   if (TEST) window.__noel = { skip: () => ctx.skip ? ctx.skip() : done() };
   if (kind !== 'msg' && kind !== 'code') {
     const t = setTimeout(() => {
@@ -1147,6 +1147,87 @@ const STEPS = {
       sfx.pop(); setTimeout(sfx.jingle, 200); confetti(60); buzz([80, 40, 120]);
       s.querySelector('.gauge').style.opacity = 0;
       done(2000);
+    }
+  },
+
+  /* JEU : la hotte du Père Noël (glisser pour attraper les cadeaux) */
+  hotte(p, done, ctx) {
+    const GOAL = 8;
+    const s = screen(`${ctx.dots}
+      <div class="hint">Le Père Noël fait tomber des cadeaux ! 🎁<br>Attrape-les dans la hotte, évite le charbon</div>
+      <div class="game" id="g"><canvas></canvas><div class="game-msg" id="gm">Glisse ton doigt ↔️ pour bouger la hotte</div></div>
+      <div class="small" id="cnt">Cadeaux : 0 / ${GOAL}</div>`);
+    const g = s.querySelector('#g'), cv = g.querySelector('canvas'), gm = s.querySelector('#gm'), cnt = s.querySelector('#cnt');
+    const r = g.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = r.width, H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const c = cv.getContext('2d'); c.scale(dpr, dpr);
+    const U = H / 500;
+    let hx = W / 2, tx = W / 2, got = 0, finished = false, raf = 0, last = 0, t = 0, next = 0.6, items = [], flash = 0, started = false;
+    const HY = H - 46 * U;   // hauteur de la hotte
+    ctx.skip = () => { if (!finished) { got = GOAL; win(); } };
+    const aim = e => {
+      e.preventDefault(); ac();
+      const b = g.getBoundingClientRect();
+      tx = Math.max(30 * U, Math.min(W - 30 * U, e.clientX - b.left));
+      if (!started) { started = true; gm.hidden = true; }
+    };
+    g.addEventListener('pointerdown', e => { try { g.setPointerCapture(e.pointerId); } catch (_) {} aim(e); });
+    g.addEventListener('pointermove', aim);
+    function frame(now) {
+      if (finished) return;
+      const dt = Math.min(0.033, last ? (now - last) / 1000 : 0); last = now;
+      c.clearRect(0, 0, W, H);
+      hx += (tx - hx) * Math.min(1, dt * 14);
+      const sx = W / 2 - 20 * U + Math.sin(now / 900) * (W / 2 - 80 * U);   // le Père Noël passe en haut
+      if (started) {
+        t += dt; next -= dt;
+        if (next <= 0) {
+          const coal = Math.random() < 0.25;
+          items.push({ x: sx, y: 46 * U, vy: (110 + Math.min(80, t * 3)) * U, coal, a: rand(-0.4, 0.4) });
+          next = rand(0.65, 1.05);
+        }
+        items.forEach(o => { o.y += o.vy * dt; o.a += dt * 2; });
+        items.forEach(o => {
+          if (!o.done && o.y > HY - 20 * U && o.y < HY + 10 * U && Math.abs(o.x - hx) < 40 * U) {
+            o.done = true;
+            if (o.coal) {
+              got = Math.max(0, got - 1); flash = 0.4;
+              tone(140, 0.25, 'sawtooth', 0.08); buzz([50, 30, 50]);
+              cnt.textContent = `Du charbon ! 😝 Cadeaux : ${got} / ${GOAL}`;
+            } else {
+              got++; tone(880, 0.08, 'sine', 0.2); tone(1175, 0.12, 'sine', 0.15, 0.07); buzz(20);
+              cnt.textContent = `Cadeaux : ${got} / ${GOAL}`;
+              if (got >= GOAL) return win();
+            }
+          }
+        });
+        items = items.filter(o => !o.done && o.y < H + 30);
+      }
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `${30 * U}px serif`; c.fillText('🦌', sx + 48 * U, 26 * U);
+      c.font = `${38 * U}px serif`; c.fillText('🛷', sx, 32 * U);
+      c.font = `${28 * U}px serif`; c.fillText('🎅', sx - 4 * U, 12 * U);
+      items.forEach(o => {
+        c.save(); c.translate(o.x, o.y); c.rotate(o.a);
+        if (o.coal) { c.fillStyle = '#16161c'; c.strokeStyle = '#ff7a3d'; c.lineWidth = 2.5 * U; c.shadowColor = '#ff5a1f'; c.shadowBlur = 10 * U; c.beginPath(); c.arc(0, 0, 14 * U, 0, 7); c.fill(); c.stroke(); c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(-4 * U, -4 * U, 4 * U, 0, 7); c.fill(); }
+        else { c.font = `${32 * U}px serif`; c.fillText('🎁', 0, 0); }
+        c.restore();
+      });
+      flash = Math.max(0, flash - dt);
+      c.save(); c.translate(hx, HY);
+      if (flash) c.translate(rand(-4, 4), 0);
+      c.font = `${58 * U}px serif`; c.fillText('🧺', 0, 6 * U);
+      c.restore();
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    onCleanup(() => { finished = true; cancelAnimationFrame(raf); });
+    function win() {
+      finished = true; cancelAnimationFrame(raf);
+      cnt.textContent = `Cadeaux : ${GOAL} / ${GOAL} 🎉`;
+      s.querySelector('.hint').innerHTML = 'La hotte est pleine ! Ho ho ho ! 🎅';
+      sfx.jingle(); confetti(50); done(1400);
     }
   },
 
