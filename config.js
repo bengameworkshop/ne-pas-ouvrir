@@ -19,14 +19,14 @@ window.NOEL = {
   //   codeSecret : le code écrit sur son VRAI cadeau, brouillé pour qu'on ne puisse pas le lire ici.
   //                Pour brouiller un nouveau code, ouvre l'appli avec ?test&encode=TONMOT
   joueurs: [
-    { nom: "Sylvie",  codeSecret: "rex5Pyg/aA==" },
-    { nom: "Gilles",  codeSecret: "Ojdss+89aC4g" },
-    { nom: "Anouk",   codeSecret: "KCliMy49" },
-    { nom: "Pablo",   codeSecret: "PCBjPiQ=" },
-    { nom: "Esther",  codeSecret: "IjB5OS8=" },
-    { nom: "Charles", codeSecret: "PSR9OS8=" },
-    { nom: "Laure",   codeSecret: "LCp4Nyg2" },
-    { nom: "Lia",     codeSecret: "LSliMyk2eTsw" },
-    { nom: "Benoit",  codeSecret: "KTBkIi0yYysw" },
+    { nom: "Sylvie",  codeSecret: "LS1iJSQneSo=" },
+    { nom: "Gilles",  codeSecret: "ITB/Iw==" },
+    { nom: "Anouk",   codeSecret: "PCBjMTM3" },
+    { nom: "Pablo",   codeSecret: "PixjNy4mZCE=" },
+    { nom: "Esther",  codeSecret: "rexuJTM2eCY5" },
+    { nom: "Charles", codeSecret: "rexhMS8=" },
+    { nom: "Laure",   codeSecret: "JqakIiggfiA7" },
+    { nom: "Lia",     codeSecret: "PCBjPiQ=" },
+    { nom: "Benoit",  codeSecret: "IiR9OS8=" },
   ],
 };
