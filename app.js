@@ -517,7 +517,7 @@ function slotFor(holderNom, seekerNom) {        // quel symbole (2, 3 ou 4) ce g
   for (let k = 1; k <= 3; k++) if (g[k] && g[k].nom === holderNom) return k;
   return 0;
 }
-/* Indices progressifs : lettres mélangées → rébus (2 min) → mot en clair (4 min) */
+/* Indices progressifs : rébus en emojis, puis mot en clair au bout de 2 min */
 const CLUE_STEP = 120;   // secondes entre deux niveaux d'indice
 function scramble(word) {
   return word.toUpperCase().split(/[\s'’-]+/).filter(Boolean).map(w => {
@@ -532,13 +532,11 @@ function clueHTML(holder, k, elapsed) {
   const L = holder.indices || [];
   if (!L.length) return '🔎 ' + esc(clueAbout(holder, k));
   const it = L[(k - 1) % L.length], m = typeof it === 'string' ? { mot: it } : it;
-  const lvl = Math.min(2, Math.floor(elapsed / CLUE_STEP));
-  let html = `🔤 Mot mystère, lettres mélangées :<br><b class="scr">${esc(scramble(m.mot))}</b>`;
-  if (lvl >= 1 && m.rebus) html += `<br>💡 En images : <span class="rebus">${esc(m.rebus)}</span>`;
-  if (lvl >= 2) html += `<br>🔓 En clair : <b>${esc(m.mot)}</b>`;
-  if (lvl < 2) {
-    const left = CLUE_STEP * (lvl + 1) - elapsed;
-    html += `<br><span class="next">⏳ Indice suivant dans ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</span>`;
+  let html = m.rebus ? `💡 Indice en images :<br><span class="rebus">${esc(m.rebus)}</span>` : '';
+  if (!m.rebus || elapsed >= CLUE_STEP) html += `${html ? '<br>' : ''}🔓 En clair : <b>${esc(m.mot)}</b>`;
+  else {
+    const left = CLUE_STEP - elapsed;
+    html += `<br><span class="next">⏳ Indice en clair dans ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</span>`;
   }
   return html;
 }
@@ -772,7 +770,7 @@ const STEPS = {
 
   /* 1. Défaire 3 nœuds, chacun dans une direction imposée */
   ruban(p, done, ctx) {
-    const KNOTS = 3, limit = 150;
+    const KNOTS = 2, limit = 130;
     const DIRS = [[-90, 'vers le haut'], [-135, 'en haut à gauche'], [-45, 'en haut à droite'], [180, 'vers la gauche'], [0, 'vers la droite']];
     const order = DIRS.slice().sort(() => Math.random() - 0.5).slice(0, KNOTS);
     const COLORS = [['#e2b35a', '#b8893a', '#d4a24c'], ['#2e8b57', '#1f6040', '#277a4b'], ['#fbf3e4', '#c9b79a', '#efe4cf']];
@@ -888,12 +886,12 @@ const STEPS = {
     if (p.photo) { const img = new Image(); img.onload = () => paint(img); img.onerror = () => paint(null); img.src = p.photo; }
     else paint(null);
     ctx.skip = () => { if (!finished) finish(); };
-    const threshold = 0.78;
+    const threshold = 0.62;
     let last = null, moves = 0, ripT = 0, finished = false;
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
 
     function scratch(a, b, e) {
-      g.lineWidth = rand(28, 40) * k;
+      g.lineWidth = rand(36, 50) * k;
       g.beginPath(); g.moveTo(a[0], a[1]);
       g.quadraticCurveTo((a[0] + b[0]) / 2 + rand(-7, 7) * k, (a[1] + b[1]) / 2 + rand(-7, 7) * k, b[0], b[1]);
       g.stroke();
@@ -920,7 +918,7 @@ const STEPS = {
 
   /* 3. Secouer la boîte */
   secouer(p, done, ctx) {
-    const N = 16;
+    const N = 10;
     const s = screen(`${ctx.dots}
       <div class="hint">Une boîte du Bois Rouelle !<br>Secoue ton téléphone pour l'ouvrir 📳</div>
       <div class="stage" id="st">${kraftSVG(p.prenom)}</div>
@@ -936,7 +934,7 @@ const STEPS = {
     let lastAny = performance.now();
     const decay = setInterval(() => {
       if (finished || count <= 0) return;
-      if (performance.now() - lastAny > 1100) { count = Math.max(0, count - 1); bar.style.width = (count / N * 100) + '%'; tone(120, 0.06, 'triangle', 0.06); }
+      if (performance.now() - lastAny > 1700) { count = Math.max(0, count - 1); bar.style.width = (count / N * 100) + '%'; tone(120, 0.06, 'triangle', 0.06); }
     }, 450);
     onCleanup(() => clearInterval(decay));
 
@@ -977,7 +975,7 @@ const STEPS = {
 
   /* 4. Poupées russes : d'abord dévisser (gauche-droite), puis tirer vers le haut */
   poupee(p, done, ctx) {
-    const pal = DOLLS[ctx.nth % DOLLS.length], TURNS = 4;
+    const pal = DOLLS[ctx.nth % DOLLS.length], TURNS = 2;
     const title = ['Une poupée russe ! 🪆 Qu\'y a-t-il dedans ?', 'Encore une poupée ! 🪆', 'La 3ᵉ poupée ! 🪆'][ctx.nth % 3];
     const s = screen(`${ctx.dots}
       <div class="hint" id="h">${title}<br>Dévisse-la : glisse ↔️ gauche, droite…</div>
@@ -1036,7 +1034,7 @@ const STEPS = {
 
   /* JEU 1 : les rennes égarés (observation) */
   rennes(p, done, ctx) {
-    const N = 6;
+    const N = 4;
     const s = screen(`${ctx.dots}
       <div class="hint">Dans la poupée… les rennes du Père Noël !<br>Ils se sont échappés dans les prés 🦌</div>
       <div class="game see" id="g"></div>
@@ -1051,7 +1049,7 @@ const STEPS = {
     function spawn() {
       if (finished) return;
       if (alive < 2) {
-        const intrus = Math.random() < 0.3;
+        const intrus = Math.random() < 0.2;
         const e = document.createElement('button');
         e.className = 'critter';
         e.textContent = intrus ? (Math.random() < 0.5 ? '🐑' : '🐓') : '🦌';
@@ -1087,7 +1085,7 @@ const STEPS = {
 
   /* JEU 2 : le traîneau du Père Noël (adresse) */
   traineau(p, done, ctx) {
-    const GOAL = 10;
+    const GOAL = 6;
     const s = screen(`${ctx.dots}
       <div class="hint">Dans la poupée… le traîneau du Père Noël ! 🛷<br>Attrape ${GOAL} cadeaux, évite les cheminées</div>
       <div class="game" id="g"><canvas></canvas><div class="game-msg" id="gm">Touche l'écran pour monter 👆</div></div>
@@ -1183,7 +1181,7 @@ const STEPS = {
 
   /* JEU 3 : les clochettes du traîneau (mémoire) */
   clochettes(p, done, ctx) {
-    const GOAL = 6, START = 3;
+    const GOAL = 5, START = 3;
     const BELLS = [['#c0392b', 523], ['#2e8b57', 659], ['#e2b35a', 784], ['#2c6fbf', 1047]];
     const s = screen(`${ctx.dots}
       <div class="hint" id="h">Dans la poupée… les clochettes du traîneau ! 🔔<br>Écoute la mélodie, puis rejoue-la</div>
@@ -1229,7 +1227,7 @@ const STEPS = {
 
   /* JEU 4 : le Père Noël coincé dans la cheminée (rythme) */
   cheminee(p, done, ctx) {
-    const GOAL = 8;
+    const GOAL = 5;
     const s = screen(`${ctx.dots}
       <div class="hint" id="h">Oh non ! Le Père Noël est coincé<br>dans la cheminée du Bois Rouelle ! 🎅</div>
       <div class="stage" id="st">${chimneySVG()}</div>
@@ -1432,7 +1430,7 @@ const STEPS = {
 
   /* 6. La dernière poupée s'ouvre : le personnage apparaît ! */
   personnage(p, done, ctx) {
-    const N = 7;
+    const N = 5;
     const s = screen(`${ctx.dots}
       <div class="hint" id="h">La dernière poupée s'échappe !<br>Attrape-la ${N} fois ! 👆</div>
       <div class="stage" id="st"><div class="doll-wrap">${dollSVG({ ...FINAL, id: 'last' })}</div></div>

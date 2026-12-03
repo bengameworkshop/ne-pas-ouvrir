@@ -94,7 +94,7 @@ Au premier lancement de l'icône, chacun touche son prénom. À la fin du débal
 
 ## Le déballage, étape par étape
 
-Selfie → 3 nœuds (suivre la flèche) → papier à gratter (son selfie cartoon) → boîte à secouer →
+Selfie → 2 nœuds (suivre la flèche) → papier à gratter (son selfie cartoon) → boîte à secouer →
 poupée 1 → **les rennes égarés** → poupée 2 → **le traîneau** → poupée 3 → **les clochettes** →
 **le Père Noël coincé dans la cheminée** → la dernière poupée qui s'échappe → le personnage → **le coffre** → le code.
 
@@ -103,7 +103,7 @@ poupée 1 → **les rennes égarés** → poupée 2 → **le traîneau** → pou
 À la fin du déballage, le cadeau est enfermé dans un coffre à **4 symboles** (🦌 🎅 🛷 🔔 ⭐ 🎄 ❄️ 🍪).
 - Le **symbole n°1**, chacun l'a sur son propre téléphone.
 - Les **symboles n°2, 3 et 4** sont gardés par 3 autres membres de la famille (les « gardiens »).
-  Le téléphone donne seulement un **indice** sur qui les garde : d'abord un mot en lien avec le gardien aux **lettres mélangées**, puis un **rébus en emojis** (après 2 min), puis le **mot en clair** (après 4 min).
+  Le téléphone donne seulement un **indice** sur qui les garde : d'abord un **rébus en emojis** lié au gardien, puis le **mot en clair** au bout de 2 minutes.
 - Le gardien ouvre « 🗝️ Quelqu'un me demande un symbole » (sur son écran du coffre ou de fin) et touche le prénom de celui qui demande :
   - n°2 : le symbole s'affiche directement ;
   - n°3 : le gardien pose d'abord une **question sur lui-même** et juge la réponse (15 s de pénalité si c'est faux) ;
@@ -118,11 +118,12 @@ poupée 1 → **les rennes égarés** → poupée 2 → **le traîneau** → pou
 |---|---|---|---|
 | Sylvie | Gilles (indice) | Pablo (question) | Charles (duo) |
 | Gilles | Anouk (indice) | Esther (question) | Laure (duo) |
-| Anouk | Pablo (indice) | Charles (question) | Benoit (duo) |
-| Pablo | Esther (indice) | Laure (question) | Sylvie (duo) |
-| Esther | Charles (indice) | Benoit (question) | Gilles (duo) |
-| Charles | Laure (indice) | Sylvie (question) | Anouk (duo) |
-| Laure | Benoit (indice) | Gilles (question) | Pablo (duo) |
+| Anouk | Pablo (indice) | Charles (question) | Lia (duo) |
+| Pablo | Esther (indice) | Laure (question) | Benoit (duo) |
+| Esther | Charles (indice) | Lia (question) | Sylvie (duo) |
+| Charles | Laure (indice) | Benoit (question) | Gilles (duo) |
+| Laure | Lia (indice) | Sylvie (question) | Anouk (duo) |
+| Lia | Benoit (indice) | Gilles (question) | Pablo (duo) |
 | Benoit | Sylvie (indice) | Anouk (question) | Esther (duo) |
 
 ## Bon à savoir

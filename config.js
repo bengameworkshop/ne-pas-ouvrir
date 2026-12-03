@@ -15,9 +15,9 @@ window.NOEL = {
   //                Pour brouiller un nouveau code, ouvre l'appli avec ?test&encode=TONMOT
   //
   //   ESCAPE GAME (optionnel, sinon des indices automatiques sur le prénom sont utilisés) :
-  //   indices   : des mots en lien avec cette personne. Ceux qui cherchent un symbole qu'elle garde
-  //               voient d'abord le mot aux lettres MÉLANGÉES, puis le rébus en emojis (après 2 min),
-  //               puis le mot en clair (après 4 min).
+  //   indices   : des mots en lien avec cette personne, avec un rébus en emojis.
+  //               Ceux qui cherchent un symbole qu'elle garde voient d'abord le rébus,
+  //               puis le mot en clair au bout de 2 minutes.
   //   questions : des questions SUR cette personne, qu'elle posera à ceux qui viennent chercher un symbole.
   //               C'est elle qui juge si la réponse est bonne.
   //               ex. questions: ["Quel est mon plat préféré ?", "Où suis-je partie en voyage cet été ?"]
@@ -36,6 +36,8 @@ window.NOEL = {
       indices: [{ mot: "Mexique", rebus: "🌮🌵🪅" }, { mot: "Léon Marchand", rebus: "🏊‍♂️🥇🥇🥇🥇" }] },
     { nom: "Laure",   codeSecret: "LCp4Nyg2",
       indices: [{ mot: "Céline Dion", rebus: "🎤🇨🇦🚢💔" }, { mot: "Comptabilité", rebus: "🧾🧮📊💶" }] },
+    { nom: "Lia",     codeSecret: "LSliMyk2eTsw",
+      indices: [{ mot: "Jul", rebus: "🎤🌊☀️✌️" }, { mot: "Volley-ball", rebus: "🏐🙌🏖️" }] },
     { nom: "Benoit",  codeSecret: "KTBkIi0yYysw",
       indices: [{ mot: "Ordinateur", rebus: "💻🖱️⌨️" }, { mot: "Geek", rebus: "🤓🎮👾" }] },
   ],
