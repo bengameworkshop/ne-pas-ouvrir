@@ -309,65 +309,14 @@ function heroSVG(p, id) {
   </svg>`;
 }
 
-/* ---------------- Filtre « cartoon » ---------------- */
-function cartoonize(canvas) {
-  const S = canvas.width, g = canvas.getContext('2d');
-  const im = g.getImageData(0, 0, S, S), d = im.data, N = S * S;
-  const R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), Y = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    R[i] = d[i * 4]; G[i] = d[i * 4 + 1]; B[i] = d[i * 4 + 2];
-    Y[i] = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i];
-  }
-  const blur = (A, r) => {
-    const tmp = new Float32Array(N), out = new Float32Array(N), w = 2 * r + 1, cl = x => x < 0 ? 0 : x >= S ? S - 1 : x;
-    for (let y = 0; y < S; y++) {
-      const row = y * S; let acc = 0;
-      for (let x = -r; x <= r; x++) acc += A[row + cl(x)];
-      for (let x = 0; x < S; x++) { tmp[row + x] = acc / w; acc += A[row + cl(x + r + 1)] - A[row + cl(x - r)]; }
-    }
-    for (let x = 0; x < S; x++) {
-      let acc = 0;
-      for (let y = -r; y <= r; y++) acc += tmp[cl(y) * S + x];
-      for (let y = 0; y < S; y++) { out[y * S + x] = acc / w; acc += tmp[cl(y + r + 1) * S + x] - tmp[cl(y - r) * S + x]; }
-    }
-    return out;
-  };
-  // 1. aplats de couleur (flou fort)
-  const Rb = blur(blur(R, 3), 2), Gb = blur(blur(G, 3), 2), Bb = blur(blur(B, 3), 2);
-  // 2. contours (Sobel sur une version légèrement floutée)
-  const Ys = blur(Y, 1), E = new Float32Array(N);
-  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
-    const i = y * S + x;
-    const gx = -Ys[i - S - 1] - 2 * Ys[i - 1] - Ys[i + S - 1] + Ys[i - S + 1] + 2 * Ys[i + 1] + Ys[i + S + 1];
-    const gy = -Ys[i - S - 1] - 2 * Ys[i - S] - Ys[i - S + 1] + Ys[i + S - 1] + 2 * Ys[i + S] + Ys[i + S + 1];
-    E[i] = Math.hypot(gx, gy);
-  }
-  const Eb = blur(E, 1);
-  const q = v => { v = v < 0 ? 0 : v > 255 ? 255 : v; return Math.round(v / 255 * 6) * 42.5; };
-  for (let i = 0; i < N; i++) {
-    let r = Rb[i], gg = Gb[i], b = Bb[i];
-    const L = 0.299 * r + 0.587 * gg + 0.114 * b;
-    r = (L + (r - L) * 1.5) * 1.06 + 10; gg = (L + (gg - L) * 1.5) * 1.06 + 10; b = (L + (b - L) * 1.5) * 1.06 + 10;
-    r = q(r); gg = q(gg); b = q(b);
-    let e = (Eb[i] - 55) / 70; e = e < 0 ? 0 : e > 1 ? 1 : e;
-    d[i * 4] = r * (1 - e) + 40 * e; d[i * 4 + 1] = gg * (1 - e) + 24 * e; d[i * 4 + 2] = b * (1 - e) + 20 * e;
-  }
-  g.putImageData(im, 0, 0);
-  return canvas;
-}
-function flash() {
-  const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
-  setTimeout(() => f.remove(), 600);
-}
-
 /* ---------------- Décors du Bois Rouelle ---------------- */
 const BG = document.getElementById('bg');
 let currentScene = null;
-function setScene(name) {
+function setScene(name, cam) {
   if (!name || name === currentScene) return;
   currentScene = name;
   const layer = document.createElement('div');
-  layer.className = 'bg-layer';
+  layer.className = 'bg-layer' + (cam ? ' ' + cam : '');
   layer.style.backgroundImage = `url(bg/${name}.jpg)`;
   BG.appendChild(layer);
   requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('on')));
@@ -377,9 +326,40 @@ addEventListener('load', () => {
   ['maison', 'grange', 'coucher', 'chaton', 'boites', 'raisin', 'pipi', 'raisin2', 'chaises', 'grange2', 'maison2', 'chaises2', 'coucher2', 'boites2', 'pipi2'].forEach(n => { const i = new Image(); i.src = `bg/${n}.jpg`; });
 });
 // un décor différent à chaque écran, jamais deux fois le même
-const SCENES = { selfie: 'grange', ruban: 'coucher', papier: 'chaton', secouer: 'boites', rennes: 'pipi', traineau: 'grange2',
-  clochettes: 'chaises', cheminee: 'maison2', hotte: 'maison2', personnage: 'coucher2', code: 'pipi2', bougie: 'chaises' };
-const DOLL_SCENES = ['raisin', 'raisin2', 'chaises2'];
+const SCENES = { ruban: 'coucher', papier: 'chaton', rennes: 'pipi', traineau: 'grange2', hotte: 'boites',
+  personnage: 'coucher2', code: 'raisin', secouer: 'boites2', clochettes: 'chaises', cheminee: 'maison2', bougie: 'chaises2' };
+const DOLL_SCENES = ['raisin2', 'chaises2', 'boites2'];
+
+/* Vent d'hiver en fond pendant l'intro */
+function wind() {
+  if (MUTED) return () => {};
+  const a = ac(); if (!a) return () => {};
+  const n = a.sampleRate * 2, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  src.buffer = b; src.loop = true; f.type = 'lowpass'; f.frequency.value = 420;
+  g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.09, a.currentTime + 1.5);
+  lfo.frequency.value = 0.18; lg.gain.value = 260; lfo.connect(lg).connect(f.frequency);
+  src.connect(f).connect(g).connect(a.destination); src.start(); lfo.start();
+  return () => { try { g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 1); setTimeout(() => { src.stop(); lfo.stop(); }, 1100); } catch (e) {} };
+}
+
+/* Profondeur : le décor bouge doucement quand on incline le téléphone (ou bouge la souris) */
+const ROOT = document.documentElement;
+function tilt(x, y) {
+  x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
+  ROOT.style.setProperty('--tx', (x * 16).toFixed(1) + 'px');
+  ROOT.style.setProperty('--ty', (y * 12).toFixed(1) + 'px');
+}
+let tiltOn = false;
+function enableTilt() {
+  if (tiltOn) return;
+  const go = () => { tiltOn = true; addEventListener('deviceorientation', e => tilt((e.gamma || 0) / 25, ((e.beta || 50) - 50) / 25)); };
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+    DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {});
+  else go();
+}
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tilt(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
 
 /* ---------------- Gestion des écrans ---------------- */
 let cleanups = [];
@@ -423,7 +403,7 @@ function getPerson() {
   return Object.assign({ messages: C.messagesParDefaut || [] }, j, {
     prenom: j.nom,
     code: j.codeSecret ? decodeCode(j.codeSecret) : (j.code || '???'),
-    photo: LS.get('selfie:' + j.nom, null) || j.photo || '',
+    photo: '',
   });
 }
 
@@ -489,7 +469,7 @@ function nameScreen() {
     <div class="small">Touche ton prénom. Pas de triche 😏${(C.joueurs || []).some(j => LS.get('codeVu:' + j.nom, false)) ? '<br>✓ = déjà déballé' : ''}</div>`);
   s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
     const j = C.joueurs[+b.dataset.i];
-    ac(); sfx.win(); burst(b, 16);
+    ac(); sfx.win(); burst(b, 16); enableTilt();
     LS.set('joueur', j.nom);
     b.textContent = LS.get('codeVu:' + j.nom, false) ? `Re-bonjour ${j.nom} !` : `Bienvenue ${j.nom} ! 🎉`;
     leave(start, 700);
@@ -498,10 +478,10 @@ function nameScreen() {
 
 /* ---------------- Les couches à déballer ---------------- */
 function sequence(p) {
-  // selfie → déballage → mini-jeux choisis dans config.js → personnage → code du cadeau
+  // intro au Bois Rouelle → déballage → mini-jeux choisis dans config.js → personnage → code du cadeau
   const OK = ['secouer', 'poupee', 'rennes', 'traineau', 'hotte', 'clochettes', 'cheminee', 'bougie'];
   const jeux = (C.jeux || ['rennes', 'traineau', 'hotte']).filter(j => OK.includes(j));
-  const s = ['selfie', 'ruban', 'papier', 'msg'];
+  const s = ['intro', 'ruban', 'papier', 'msg'];
   jeux.forEach(j => s.push(j, 'msg'));
   s.push('personnage', 'code');
   let n = 0; const total = (p.messages || []).length;
@@ -509,22 +489,22 @@ function sequence(p) {
 }
 
 function runStep(p) {
-  p = getPerson() || p;   // relit le joueur (ex. selfie tout juste pris)
+  p = getPerson() || p;
   const seq = sequence(p);
   const i = Math.max(0, Math.min(LS.get('step:' + p.nom, 0), seq.length - 1));
   const kind = seq[i];
   const nth = seq.slice(0, i).filter(x => x === kind).length;
   let fired = false;
   const done = (delay = 0) => { if (fired) return; fired = true; LS.set('step:' + p.nom, i + 1); leave(() => runStep(p), delay); };
-  const real = seq.filter(x => x !== 'msg' && x !== 'code');
-  const pos = seq.slice(0, i).filter(x => x !== 'msg' && x !== 'code').length;
+  const real = seq.filter(x => x !== 'msg' && x !== 'code' && x !== 'intro');
+  const pos = seq.slice(0, i).filter(x => x !== 'msg' && x !== 'code' && x !== 'intro').length;
   const dots = `<div class="dots">${real.map((_, j) => `<i class="${j <= pos ? 'on' : ''} ${j === pos ? 'cur' : ''}"></i>`).join('')}</div>`;
   const ctx = { nth, dots, skip: null };
   setScene(kind === 'poupee' ? DOLL_SCENES[nth % DOLL_SCENES.length] : SCENES[kind]);
   STEPS[kind](p, done, ctx);
   const STUCK = { rennes: 70000, traineau: 90000, hotte: 80000, clochettes: 90000, cheminee: 70000 };
   if (TEST) window.__noel = { skip: () => ctx.skip ? ctx.skip() : done() };
-  if (kind !== 'msg' && kind !== 'code') {
+  if (kind !== 'msg' && kind !== 'code' && kind !== 'intro') {
     const t = setTimeout(() => {
       if (fired || !app.firstElementChild) return;
       const b = document.createElement('button');
@@ -538,104 +518,45 @@ function runStep(p) {
 
 const STEPS = {
 
-  /* 0. Le selfie, transformé en cartoon */
-  selfie(p, done, ctx) {
-    let data = LS.get('selfie:' + p.nom, null), stream = null, busy = false;
-    const s = screen(`${ctx.dots}
-      <div class="hint" id="h">Avant de déballer…<br>un petit selfie ! 📸</div>
-      <div class="stage"><div class="cam" id="cam">
-        <video id="v" playsinline muted autoplay></video>
-        <img id="res" hidden alt="">
-        <div class="cam-msg" id="cm">Ouverture de la caméra…</div>
-      </div></div>
-      <input type="file" accept="image/*" capture="user" id="f" hidden>
-      <div class="col" id="btns"></div>`);
-    const v = s.querySelector('#v'), res = s.querySelector('#res'), cm = s.querySelector('#cm');
-    const f = s.querySelector('#f'), btns = s.querySelector('#btns'), h = s.querySelector('#h'), cam = s.querySelector('#cam');
-    const notme = `<button class="link" data-a="notme">Ce n'est pas moi (${esc(p.nom)}) ?</button>`;
-    const stop = () => { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } };
-    onCleanup(stop);
-    ctx.skip = () => { stop(); done(); };
-
-    btns.addEventListener('click', e => {
-      const a = e.target.closest('[data-a]'); if (!a) return;
-      ac();
-      if (a.dataset.a === 'shoot') shoot();
-      if (a.dataset.a === 'pick') f.click();
-      if (a.dataset.a === 'ok') { sfx.win(); stop(); done(); }
-      if (a.dataset.a === 'again') openCam();
-      if (a.dataset.a === 'notme') { stop(); LS.set('joueur', null); leave(start); }
-    });
-
-    async function openCam() {
-      res.hidden = true; v.hidden = false; cm.hidden = false; cm.textContent = 'Ouverture de la caméra…';
-      h.innerHTML = 'Avant de déballer…<br>un petit selfie ! 📸';
-      btns.innerHTML = notme;
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
-        v.srcObject = stream;
-        await v.play().catch(() => {});
-        cm.hidden = true;
-        btns.innerHTML = `<button class="btn" data-a="shoot">📸 Prendre la photo</button>` + notme;
-      } catch (e) {
-        v.hidden = true;
-        cm.textContent = 'Pas de caméra ici 🙈';
-        btns.innerHTML = `<button class="btn" data-a="pick">📷 Ouvrir l'appareil photo</button>` + notme;
-      }
+  /* INTRO : arrivée au Bois Rouelle, façon film */
+  intro(p, done, ctx) {
+    const shots = [
+      ['pipi2', 'cam-pan', 'Une nuit de décembre,<br>quelque part dans la campagne…'],
+      ['grange', 'cam-zoom', 'Au bout du chemin,<br>la vieille grange scintille…'],
+      ['maison2', 'cam-door', '…et voici le Bois Rouelle,<br>toutes fenêtres allumées.'],
+    ];
+    const s = screen(`<div class="intro-cap" id="cap"></div><div class="warm" id="warm"></div>
+      <div class="col intro-end" id="end"></div><button class="link skip" id="skip">Passer ⏭</button>`);
+    s.classList.add('intro');
+    const cap = s.querySelector('#cap'), end = s.querySelector('#end'), warm = s.querySelector('#warm');
+    const timers = []; const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    onCleanup(() => timers.forEach(clearTimeout));
+    const stopWind = wind(); onCleanup(stopWind);
+    let i = 0, over = false;
+    const say = html => { cap.classList.remove('show'); void cap.offsetWidth; cap.innerHTML = html; cap.classList.add('show'); };
+    function shot() {
+      if (over) return;
+      if (i >= shots.length) return finale();
+      const [bg, cam, txt] = shots[i++];
+      setScene(bg, cam); say(txt);
+      if (i < 3) for (let k = 0; k < 7; k++) later(() => noise(0.07, 0.12, rand(700, 1100)), 400 + k * 520);   // pas dans la neige
+      if (i === 3) later(() => { tone(1568, 0.6, 'sine', 0.05); tone(2093, 0.8, 'sine', 0.04, 0.3); }, 1200); // clochettes au loin
+      later(shot, 4300);
     }
-
-    function shoot() {
-      if (busy || !v.videoWidth) return;
-      busy = true; btns.innerHTML = '';
-      let n = 3; cm.hidden = false; cm.classList.add('big'); cm.textContent = n; tone(660, 0.12, 'sine', 0.2);
-      const iv = setInterval(() => {
-        n--;
-        if (n > 0) { cm.textContent = n; tone(660, 0.12, 'sine', 0.2); return; }
-        clearInterval(iv); cm.classList.remove('big'); cm.hidden = true;
-        flash(); noise(0.08, 0.4, 3000);
-        const vw = v.videoWidth, vh = v.videoHeight, side = Math.min(vw, vh), c = document.createElement('canvas');
-        c.width = c.height = 360;
-        const g = c.getContext('2d');
-        g.translate(360, 0); g.scale(-1, 1);   // effet miroir, comme dans l'aperçu
-        g.drawImage(v, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 360, 360);
-        stop(); process(c);
-      }, 800);
-      onCleanup(() => clearInterval(iv));
+    function finale() {
+      over = true;
+      warm.classList.add('on');
+      cap.className = 'intro-cap stay';
+      cap.innerHTML = (`Bienvenue, ${esc(p.nom)} ! 🎄<br><span class="small">Entre vite au chaud,<br>ton cadeau t'attend sous le sapin…</span>`);
+      setTimeout(sfx.jingle, 400);
+      end.innerHTML = `<button class="btn" id="enter">Entrer 🚪</button>`;
+      end.querySelector('#enter').onclick = () => { ac(); sfx.pop(); done(); };
+      s.querySelector('#skip').hidden = true;
     }
-
-    f.onchange = () => {
-      const file = f.files && f.files[0]; if (!file) return;
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas'); c.width = c.height = 360;
-        const side = Math.min(img.width, img.height);
-        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 360, 360);
-        URL.revokeObjectURL(url); process(c);
-      };
-      img.src = url; f.value = '';
-    };
-
-    function process(c) {
-      v.hidden = true; cm.hidden = false; cm.textContent = 'Transformation en cartoon… ✨';
-      setTimeout(() => {
-        cartoonize(c);
-        data = c.toDataURL('image/jpeg', 0.85);
-        LS.set('selfie:' + p.nom, data);
-        busy = false; showResult(true);
-      }, 60);
-    }
-
-    function showResult(fresh) {
-      v.hidden = true; cm.hidden = true; res.src = data; res.hidden = false;
-      if (fresh) { sfx.pop(); burst(cam, 24); }
-      h.innerHTML = fresh ? 'Trop beau ! 😄<br>Tu es prêt·e ?' : 'Re-bonjour ! 😄<br>Garde ce selfie ou refais-en un';
-      btns.innerHTML = `<button class="btn" data-a="ok">C'est parfait ! ✨</button><button class="link" data-a="again">Recommencer</button>`;
-    }
-
-    if (data) showResult(false); else openCam();
+    s.querySelector('#skip').onclick = () => { ac(); timers.forEach(clearTimeout); i = shots.length; setScene('maison2', 'cam-door'); finale(); };
+    ctx.skip = () => done();
+    later(shot, 300);
   },
-
 
   /* 1. Défaire 3 nœuds, chacun dans une direction imposée */
   ruban(p, done, ctx) {
@@ -646,7 +567,8 @@ const STEPS = {
     const s = screen(`${ctx.dots}
       <div class="hint" id="h"></div>
       <div class="stage" id="st">${giftSVG(p.prenom, false)}<div class="arrow" id="ar"><span>➜</span></div></div>
-      <div class="small" id="sub"></div>`);
+      <div class="col"><div class="small" id="sub"></div><button class="link" id="notme">Ce n'est pas moi (${esc(p.nom)}) ?</button></div>`);
+    s.querySelector('#notme').onclick = () => { LS.set('joueur', null); leave(start); };
     const st = s.querySelector('#st'), svg = st.querySelector('svg'), bow = svg.querySelector('.bow'), rib = svg.querySelector('.rib');
     const h = s.querySelector('#h'), sub = s.querySelector('#sub'), ar = s.querySelector('#ar');
     let knot = 0, tx = 0, ty = 0, busy = false, finished = false, lastStep = 0, warned = 0;
@@ -734,7 +656,7 @@ const STEPS = {
     const sample = () => { const d = g.getImageData(0, 0, W, H).data; let c = 0; for (let i = 3; i < d.length; i += 36) if (d[i] > 10) c++; return c; };
     function paint(img) {
       if (img) {
-        // le selfie cartoon, « emballé » dans la forme du cadeau
+        // une image (optionnelle) « emballée » dans la forme du cadeau
         g.save(); g.beginPath(); add(45, 125, 210, 155, 8); add(35, 100, 230, 38, 7); g.clip();
         g.drawImage(img, 35 * k, 75 * k, 230 * k, 230 * k);
         g.restore();

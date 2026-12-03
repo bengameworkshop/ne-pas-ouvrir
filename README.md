@@ -3,9 +3,9 @@
 Une appli web installable (PWA) qui marche sur **iPhone et Android**, sans App Store ni Play Store.
 Elle est hébergée gratuitement sur **GitHub Pages**.
 
-Chacun touche son prénom, prend un selfie (transformé en cartoon), déballe son cadeau
+Chacun touche son prénom, arrive au Bois Rouelle dans une petite intro façon film, déballe son cadeau
 couche par couche, comme des poupées russes :
-nœud → papier cadeau à gratter (c'est son propre selfie cartoon !) → boîte à secouer → poupées → bougie à souffler → son personnage cartoon sort de la dernière poupée
+nœud → papier cadeau à gratter → boîte à secouer → poupées → bougie à souffler → son personnage cartoon sort de la dernière poupée
 → le **code** écrit sur son vrai cadeau sous le sapin.
 
 ---
@@ -94,8 +94,8 @@ Au premier lancement de l'icône, chacun touche son prénom. À la fin du débal
 
 ## Le déroulé
 
-Choix du prénom → selfie (transformé en cartoon) → 2 nœuds à défaire (suivre la flèche) →
-papier cadeau à gratter (son propre selfie !) → **les mini-jeux** → la dernière poupée qui s'échappe →
+Choix du prénom → **intro au Bois Rouelle** (les prés, la grange, la maison illuminée) → 2 nœuds à défaire (suivre la flèche) →
+papier cadeau à gratter → **les mini-jeux** → la dernière poupée qui s'échappe →
 son personnage cartoon → **le code** écrit sur son vrai cadeau sous le sapin.
 
 Les mini-jeux se choisissent dans `config.js` (ligne `jeux`), dans l'ordre voulu :
@@ -104,7 +104,8 @@ Les mini-jeux se choisissent dans `config.js` (ligne `jeux`), dans l'ordre voulu
 
 ## Bon à savoir
 
-- **Le selfie** reste sur le téléphone : il n'est envoyé nulle part. Sans caméra disponible, l'appli propose d'ouvrir l'appareil photo.
+- **Effet de profondeur** : le décor bouge légèrement quand on incline le téléphone (sur iPhone, accepter l'accès au mouvement).
+
 - **« Je suis bloqué 😅 »** apparaît en haut à gauche si on reste longtemps sur une étape (45 s, ou 70 à 90 s pour les jeux) : il la passe automatiquement.
 - **🔊 / 🔇** en haut à droite coupe ou remet le son (mémorisé sur le téléphone).
 
